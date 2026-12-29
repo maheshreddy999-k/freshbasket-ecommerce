@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Sign In — FreshBasket{% endblock %}
+{% block content %}
+<div style="max-width:440px;margin:24px auto;">
+  <div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:20px;">
+      <a class="btn {% if mode != 'register' %}btn-primary{% else %}btn-outline{% endif %}" style="flex:1;" href="{{ url_for('auth', mode='login', next=next_url) }}">Sign In</a>
+      <a class="btn {% if mode == 'register' %}btn-primary{% else %}btn-outline{% endif %}" style="flex:1;" href="{{ url_for('auth', mode='register', next=next_url) }}">Create Account</a>
+    </div>
+
+    {% if mode == 'register' %}
+      <form method="post">
+        <input type="hidden" name="action" value="register" />
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="name" required placeholder="e.g. Mahesh Kumar" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" name="phone" placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 chars)</label>
+          <input type="password" name="password" required minlength="6" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Create Account</button>
+      </form>
+    {% else %}
+      <form method="post">
+        <input type="hidden" name="action" value="login" />
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" required placeholder="buyer@freshbasket.in" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" name="password" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Sign In</button>
+      </form>
+
+      <div style="margin-top:18px;padding:12px;background:var(--bg);border-radius:var(--radius-sm);font-size:0.82rem;color:var(--muted);">
+        <strong>Demo Credentials:</strong><br />
+        Customer: <code>buyer@freshbasket.in</code> / <code>buyer123</code><br />
+        Admin: <code>admin@freshbasket.in</code> / <code>admin123</code>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

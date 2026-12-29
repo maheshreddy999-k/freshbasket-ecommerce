@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order['order_number'] }} — FreshBasket{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
+  <div>
+    <h1 class="section-title" style="margin-bottom:2px;">Order {{ order['order_number'] }}</h1>
+    <p style="color:var(--muted);font-size:0.9rem;">Placed on {{ order['created_at'] }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-outline btn-sm" onclick="window.print()">Print Receipt</button>
+    <form action="{{ url_for('reorder', order_number=order['order_number']) }}" method="post">
+      <button class="btn btn-primary btn-sm" type="submit">Reorder Items</button>
+    </form>
+    {% if order['status'] in ('Placed', 'Packed') %}
+      <form action="{{ url_for('cancel_order', order_number=order['order_number']) }}" method="post" onsubmit="return confirm('Cancel this order?');">
+        <button class="btn btn-danger btn-sm" type="submit">Cancel Order</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% set steps = ['Placed', 'Packed', 'Out for Delivery', 'Delivered'] %}
+{% if order['status'] != 'Cancelled' %}
+  {% set current_idx = steps.index(order['status']) if order['status'] in steps else 0 %}
+  <div class="tracker">
+    {% for step in steps %}
+      {% set idx = loop.index0 %}
+      <div class="track-step {% if idx < current_idx %}done{% elif idx == current_idx %}current{% endif %}">
+        {% if idx < current_idx %}✓ {% endif %}{{ step }}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="flash flash-error" style="margin-bottom:18px;">This order was cancelled and item stock has been restored.</div>
+{% endif %}
+
+<div class="split-layout">
+  <section class="card table-wrap">
+    <h2 class="section-title" style="font-size:1.15rem;">Items Ordered</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Unit</th>
+          <th class="num">Price</th>
+          <th class="num">Qty</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+          <tr>
+            <td>{{ it['emoji'] }} <strong>{{ it['product_name'] }}</strong></td>
+            <td>{{ it['unit'] }}</td>
+            <td class="num">₹{{ "%.2f"|format(it['price']) }}</td>
+            <td class="num">{{ it['quantity'] }}</td>
+            <td class="num"><strong>₹{{ "%.2f"|format(it['price'] * it['quantity']) }}</strong></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="margin-top:14px;max-width:300px;margin-left:auto;">
+      <div class="summary-row"><span>Subtotal</span><span>₹{{ "%.2f"|format(order['subtotal']) }}</span></div>
+      {% if order['discount'] > 0 %}
+        <div class="summary-row" style="color:var(--primary);">
+          <span>Discount ({{ order['coupon_code'] }})</span><span>−₹{{ "%.2f"|format(order['discount']) }}</span>
+        </div>
+      {% endif %}
+      <div class="summary-row"><span>Delivery Fee</span><span>{% if order['delivery_fee'] == 0 %}FREE{% else %}₹{{ "%.2f"|format(order['delivery_fee']) }}{% endif %}</span></div>
+      <div class="summary-row total"><span>Grand Total</span><span>₹{{ "%.2f"|format(order['total']) }}</span></div>
+    </div>
+  </section>
+
+  <aside class="card" style="display:grid;gap:14px;">
+    <div>
+      <h3 style="font-size:0.95rem;margin-bottom:4px;">Delivery Address</h3>
+      <p style="font-size:0.9rem;color:var(--muted);">
+        <strong>{{ order['customer_name'] }}</strong><br />
+        {{ order['address'] }}<br />
+        {{ order['city'] }} - {{ order['pincode'] }}<br />
+        Phone: {{ order['customer_phone'] }}
+      </p>
+    </div>
+    <div>
+      <h3 style="font-size:0.95rem;margin-bottom:4px;">Delivery Slot</h3>
+      <p style="font-size:0.9rem;color:var(--muted);">{{ order['delivery_slot'] }}</p>
+    </div>
+    <div>
+      <h3 style="font-size:0.95rem;margin-bottom:4px;">Payment Info</h3>
+      <p style="font-size:0.9rem;color:var(--muted);">
+        Method: <strong>{{ order['payment_method'] }}</strong><br />
+        Status: <strong>{{ order['payment_status'] }}</strong><br />
+        Ref: <code>{{ order['payment_ref'] }}</code>
+      </p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

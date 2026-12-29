@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="hero-tag">Harvested this morning · Delivered fresh</span>
+    <h1>Farm-fresh vegetables &amp; fruits straight to your kitchen.</h1>
+    <p>Shop hand-picked local vegetables, seasonal mangoes, leafy greens, and organic produce at transparent daily prices with flexible delivery slots.</p>
+    <div class="hero-actions">
+      <a class="btn btn-light" href="#catalog">Shop Fresh Produce</a>
+      <a class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.45);" href="{{ url_for('index', category='Organic') }}">Explore Organic</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-tile">🍅<span>Vegetables</span></div>
+    <div class="hero-tile">🥭<span>Fruits</span></div>
+    <div class="hero-tile">🥬<span>Leafy Greens</span></div>
+    <div class="hero-tile">🥑<span>Exotics</span></div>
+    <div class="hero-tile">🥦<span>Organic</span></div>
+    <div class="hero-tile">🍇<span>Seasonal</span></div>
+  </div>
+</section>
+
+<section id="catalog">
+  <div class="toolbar">
+    <div class="category-pills">
+      {% for cat in categories %}
+        <a class="pill {% if active_category == cat %}active{% endif %}"
+           href="{{ url_for('index', category=cat, q=search_query, sort=sort) }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+
+    <form method="get" action="{{ url_for('index') }}" style="display:flex;gap:8px;align-items:center;">
+      <input type="hidden" name="category" value="{{ active_category }}" />
+      <input type="hidden" name="q" value="{{ search_query }}" />
+      <select class="sort-select" name="sort" onchange="this.form.submit()">
+        <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Sort: Featured</option>
+        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Top Rated</option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest Added</option>
+      </select>
+    </form>
+  </div>
+
+  {% if search_query %}
+    <p style="margin-bottom:14px;color:var(--muted);">
+      Showing {{ products|length }} result(s) for "<strong>{{ search_query }}</strong>" —
+      <a href="{{ url_for('index') }}" style="color:var(--primary);font-weight:600;">Clear search</a>
+    </p>
+  {% endif %}
+
+  {% if products %}
+    <div class="product-grid">
+      {% for p in products %}
+        <article class="product-card">
+          <a href="{{ url_for('product_detail', slug=p['slug']) }}" class="product-media">
+            <div class="badge-row">
+              {% if p['is_organic'] %}
+                <span class="badge badge-green">Organic</span>
+              {% endif %}
+              {% if p['stock'] == 0 %}
+                <span class="badge badge-red">Out of Stock</span>
+              {% elif p['stock'] <= 15 %}
+                <span class="badge badge-orange">Low Stock</span>
+              {% elif p['badge'] %}
+                <span class="badge badge-gray">{{ p['badge'] }}</span>
+              {% endif %}
+            </div>
+            {% if p['original_price'] and p['original_price'] > p['price'] %}
+              {% set pct = (((p['original_price'] - p['price']) / p['original_price']) * 100)|round|int %}
+              <span class="discount-tag">{{ pct }}% OFF</span>
+            {% endif %}
+            <span>{{ p['emoji'] }}</span>
+          </a>
+
+          <div class="product-body">
+            <div class="product-meta">
+              <span>{{ p['category'] }}</span>
+              <span>★ {{ "%.1f"|format(p['rating']) }}</span>
+            </div>
+            <a class="product-title" href="{{ url_for('product_detail', slug=p['slug']) }}">{{ p['name'] }}</a>
+            <div class="product-unit">{{ p['unit'] }} · {{ p['origin'] }}</div>
+
+            <div class="product-footer">
+              <div class="price-wrap">
+                <span class="price">₹{{ "%.0f"|format(p['price']) }}</span>
+                {% if p['original_price'] and p['original_price'] > p['price'] %}
+                  <span class="price-old">₹{{ "%.0f"|format(p['original_price']) }}</span>
+                {% endif %}
+              </div>
+
+              {% if p['stock'] > 0 %}
+                <form class="ajax-cart-form" action="{{ url_for('add_to_cart', product_id=p['id']) }}" method="post">
+                  <input type="hidden" name="quantity" value="1" />
+                  <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+                </form>
+              {% else %}
+                <button class="btn btn-outline btn-sm" disabled>Sold Out</button>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <div class="emoji">🥦</div>
+      <h3>No produce found</h3>
+      <p style="color:var(--muted);margin:8px 0 16px;">Try a different search term or browse all categories.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">View All Products</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="trust-strip">
+  <div class="trust-item"><span class="icon">🌾</span><div><strong>Farm Direct</strong><span>Picked daily from partner farms</span></div></div>
+  <div class="trust-item"><span class="icon">🚚</span><div><strong>Same-Day Slots</strong><span>Morning, afternoon, or evening</span></div></div>
+  <div class="trust-item"><span class="icon">💳</span><div><strong>Flexible Payments</strong><span>UPI, Cards, Net Banking, COD</span></div></div>
+  <div class="trust-item"><span class="icon">✅</span><div><strong>Freshness Guarantee</strong><span>Instant refund or replacement</span></div></div>
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}My Orders — FreshBasket{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+  <h1 class="section-title" style="margin-bottom:0;">My Orders</h1>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('index') }}">+ New Order</a>
+</div>
+
+{% if orders %}
+  <div style="display:grid;gap:16px;">
+    {% for entry in orders %}
+      {% set o = entry['order'] %}
+      <article class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:12px;">
+          <div>
+            <strong style="font-size:1.05rem;">{{ o['order_number'] }}</strong>
+            <div style="font-size:0.82rem;color:var(--muted);">Placed on {{ o['created_at'] }} · {{ o['delivery_slot'] }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            {% if o['status'] == 'Delivered' %}
+              <span class="badge badge-green">Delivered</span>
+            {% elif o['status'] == 'Cancelled' %}
+              <span class="badge badge-red">Cancelled</span>
+            {% elif o['status'] == 'Out for Delivery' %}
+              <span class="badge badge-orange">Out for Delivery</span>
+            {% else %}
+              <span class="badge badge-gray">{{ o['status'] }}</span>
+            {% endif %}
+            <strong style="font-size:1.1rem;color:var(--primary-dark);">₹{{ "%.2f"|format(o['total']) }}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          {% for it in entry['items'] %}
+            <span class="info-chip">{{ it['emoji'] }} {{ it['product_name'] }} × {{ it['quantity'] }}</span>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <span style="font-size:0.84rem;color:var(--muted);">
+            Payment: <strong>{{ o['payment_method'] }}</strong> ({{ o['payment_status'] }})
+          </span>
+          <div style="display:flex;gap:8px;">
+            <form action="{{ url_for('reorder', order_number=o['order_number']) }}" method="post">
+              <button class="btn btn-outline btn-sm" type="submit">Reorder</button>
+            </form>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('order_detail', order_number=o['order_number']) }}">Track &amp; Receipt</a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <div class="emoji">📦</div>
+    <h2>No orders yet</h2>
+    <p style="color:var(--muted);margin:8px 0 18px;">
+      {% if not user %}
+        Sign in with the demo account (<code>buyer@freshbasket.in</code> / <code>buyer123</code>) to see sample orders, or place your first order now!
+      {% else %}
+        Start filling your basket with fresh produce.
+      {% endif %}
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Shop Fresh Produce</a>
+      {% if not user %}
+        <a class="btn btn-outline" href="{{ url_for('auth') }}">Sign In</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

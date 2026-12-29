@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FreshBasket — Farm-Fresh Fruits &amp; Vegetables{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="topbar">
+    Free doorstep delivery on orders above ₹{{ free_delivery_threshold }} · Use code <strong>FRESH10</strong> for 10% off
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-icon">🧺</span>
+        <span>FreshBasket</span>
+      </a>
+
+      <form class="search-form" action="{{ url_for('index') }}" method="get">
+        <input type="text" name="q" value="{{ search_query or '' }}" placeholder="Search tomatoes, mangoes, spinach, organic..." />
+        <button type="submit">Search</button>
+      </form>
+
+      <nav class="nav-links">
+        <a class="nav-link" href="{{ url_for('index') }}">Shop</a>
+        <a class="nav-link" href="{{ url_for('orders') }}">Orders</a>
+        {% if user and user['role'] == 'admin' %}
+          <a class="nav-link" href="{{ url_for('admin_dashboard') }}">Admin</a>
+        {% endif %}
+        {% if user %}
+          <a class="nav-link" href="{{ url_for('logout') }}">Logout ({{ user['name'].split()[0] }})</a>
+        {% else %}
+          <a class="nav-link" href="{{ url_for('auth') }}">Sign In</a>
+        {% endif %}
+        <a class="cart-btn" href="{{ url_for('cart') }}">
+          🛒 Basket
+          <span class="cart-badge" id="nav-cart-count">{{ cart_count }}</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong>FreshBasket</strong> — Farm-to-doorstep fruits &amp; vegetables powered by Python &amp; Flask.</div>
+      <div>UPI · Cards · Net Banking · Cash on Delivery</div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

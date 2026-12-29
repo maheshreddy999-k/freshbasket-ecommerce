@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Checkout — FreshBasket{% endblock %}
+{% block content %}
+<h1 class="section-title">Checkout</h1>
+
+<form method="post" class="split-layout">
+  <div style="display:grid;gap:20px;">
+    <section class="card">
+      <h2 class="section-title" style="font-size:1.15rem;">1. Delivery Details</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" name="name" required value="{{ user['name'] if user else '' }}" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number *</label>
+          <input type="tel" name="phone" required value="{{ user['phone'] if user else '' }}" placeholder="10-digit mobile number" />
+        </div>
+        <div class="form-group full">
+          <label>Email Address *</label>
+          <input type="email" name="email" required value="{{ user['email'] if user else '' }}" placeholder="you@example.com" />
+        </div>
+        <div class="form-group full">
+          <label>Street Address / Apartment *</label>
+          <input type="text" name="address" required value="{{ user['address'] if user else '' }}" placeholder="House no., street, landmark" />
+        </div>
+        <div class="form-group">
+          <label>City *</label>
+          <input type="text" name="city" required value="Guntur" />
+        </div>
+        <div class="form-group">
+          <label>PIN Code *</label>
+          <input type="text" name="pincode" required placeholder="522509" />
+        </div>
+        <div class="form-group full">
+          <label>Preferred Delivery Slot</label>
+          <select name="delivery_slot">
+            <option>Morning (7:00 AM - 10:00 AM)</option>
+            <option>Afternoon (12:00 PM - 3:00 PM)</option>
+            <option>Evening (5:00 PM - 8:00 PM)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title" style="font-size:1.15rem;">2. Payment Method</h2>
+      <div class="payment-options">
+        <label class="pay-option active">
+          <input type="radio" name="payment_method" value="UPI" data-panel="upi" checked />
+          <div><strong>UPI</strong><div style="font-size:0.78rem;color:var(--muted);">GPay, PhonePe, Paytm</div></div>
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="payment_method" value="Card" data-panel="card" />
+          <div><strong>Credit / Debit Card</strong><div style="font-size:0.78rem;color:var(--muted);">Visa, Mastercard, RuPay</div></div>
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="payment_method" value="Net Banking" data-panel="netbanking" />
+          <div><strong>Net Banking</strong><div style="font-size:0.78rem;color:var(--muted);">All major Indian banks</div></div>
+        </label>
+        <label class="pay-option">
+          <input type="radio" name="payment_method" value="Cash on Delivery" data-panel="cod" />
+          <div><strong>Cash on Delivery</strong><div style="font-size:0.78rem;color:var(--muted);">Pay cash or UPI at door</div></div>
+        </label>
+      </div>
+
+      <div class="pay-panel active" id="panel-upi">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Enter UPI ID (simulated)</label>
+          <input type="text" name="upi_id" placeholder="yourname@okhdfcbank" />
+        </div>
+      </div>
+
+      <div class="pay-panel" id="panel-card">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Card Number (demo only — do not enter real card)</label>
+            <input type="text" name="card_number" placeholder="4242 4242 4242 4242" maxlength="19" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Expiry</label>
+            <input type="text" name="card_expiry" placeholder="08/29" maxlength="5" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>CVV</label>
+            <input type="password" name="card_cvv" placeholder="123" maxlength="4" />
+          </div>
+        </div>
+      </div>
+
+      <div class="pay-panel" id="panel-netbanking">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Select Bank</label>
+          <select name="bank_name">
+            <option value="SBI">State Bank of India</option>
+            <option value="HDFC">HDFC Bank</option>
+            <option value="ICICI">ICICI Bank</option>
+            <option value="Axis">Axis Bank</option>
+            <option value="Union">Union Bank of India</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pay-panel" id="panel-cod">
+        <p style="font-size:0.9rem;color:var(--muted);">Pay conveniently with cash or QR UPI when our delivery partner arrives at your doorstep.</p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="card">
+    <h2 class="section-title" style="font-size:1.15rem;">Order Summary</h2>
+    <div style="display:grid;gap:10px;margin-bottom:14px;">
+      {% for it in cart['items'] %}
+        {% set r = it['row'] %}
+        <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
+          <span>{{ r['emoji'] }} {{ r['name'] }} × {{ r['quantity'] }}</span>
+          <strong>₹{{ "%.2f"|format(it['line_total']) }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="summary-row"><span>Subtotal</span><span>₹{{ "%.2f"|format(cart['subtotal']) }}</span></div>
+    {% if cart['discount'] > 0 %}
+      <div class="summary-row" style="color:var(--primary);">
+        <span>Coupon ({{ cart['coupon_code'] }})</span><span>−₹{{ "%.2f"|format(cart['discount']) }}</span>
+      </div>
+    {% endif %}
+    <div class="summary-row">
+      <span>Delivery</span>
+      <span>{% if cart['delivery_fee'] == 0 %}FREE{% else %}₹{{ "%.2f"|format(cart['delivery_fee']) }}{% endif %}</span>
+    </div>
+    <div class="summary-row total"><span>Total Payable</span><span>₹{{ "%.2f"|format(cart['total']) }}</span></div>
+
+    <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px;">
+      Place Order · ₹{{ "%.2f"|format(cart['total']) }}
+    </button>
+    <p style="font-size:0.78rem;color:var(--muted);text-align:center;margin-top:10px;">
+      Demo checkout mode: no real money is charged.
+    </p>
+  </aside>
+</form>
+{% endblock %}

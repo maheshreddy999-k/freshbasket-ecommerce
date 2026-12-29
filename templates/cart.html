@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Your Basket — FreshBasket{% endblock %}
+{% block content %}
+<h1 class="section-title">Your Basket ({{ cart['count'] }} item{{ 's' if cart['count'] != 1 else '' }})</h1>
+
+{% if cart['items'] %}
+  <div class="split-layout">
+    <section class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th class="num">Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in cart['items'] %}
+            {% set r = it['row'] %}
+            <tr>
+              <td>
+                <a href="{{ url_for('product_detail', slug=r['slug']) }}" style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:1.9rem;">{{ r['emoji'] }}</span>
+                  <div>
+                    <strong>{{ r['name'] }}</strong>
+                    <div style="font-size:0.8rem;color:var(--muted);">{{ r['unit'] }}</div>
+                  </div>
+                </a>
+              </td>
+              <td>₹{{ "%.0f"|format(r['price']) }}</td>
+              <td>
+                <div class="qty-control">
+                  <form action="{{ url_for('update_cart', cart_id=r['cart_id']) }}" method="post">
+                    <input type="hidden" name="action" value="dec" />
+                    <button type="submit">−</button>
+                  </form>
+                  <span>{{ r['quantity'] }}</span>
+                  <form action="{{ url_for('update_cart', cart_id=r['cart_id']) }}" method="post">
+                    <input type="hidden" name="action" value="inc" />
+                    <button type="submit">+</button>
+                  </form>
+                </div>
+              </td>
+              <td class="num"><strong>₹{{ "%.2f"|format(it['line_total']) }}</strong></td>
+              <td class="num">
+                <form action="{{ url_for('remove_from_cart', cart_id=r['cart_id']) }}" method="post">
+                  <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <aside class="card">
+      <h2 class="section-title">Order Summary</h2>
+
+      {% if cart['remaining_for_free'] > 0 %}
+        {% set pct = ((cart['subtotal'] - cart['discount']) / free_delivery_threshold * 100)|round|int %}
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">
+          Add <strong>₹{{ "%.0f"|format(cart['remaining_for_free']) }}</strong> more for free delivery!
+          <div class="progress-bar"><div class="progress-fill" style="width:{{ [pct, 100]|min }}%;"></div></div>
+        </div>
+      {% else %}
+        <div class="flash flash-success" style="margin-bottom:14px;font-size:0.84rem;">
+          🎉 You unlocked <strong>FREE delivery</strong>!
+        </div>
+      {% endif %}
+
+      <form action="{{ url_for('apply_coupon') }}" method="post" style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="text" name="coupon_code" value="{{ cart['coupon_code'] }}" placeholder="Coupon code (e.g. FRESH10)" />
+        <button class="btn btn-outline btn-sm" type="submit">Apply</button>
+      </form>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:14px;">
+        Try: <code>FRESH10</code> · <code>FIRST50</code> · <code>ORGANIC15</code>
+      </div>
+
+      <div class="summary-row"><span>Subtotal</span><span>₹{{ "%.2f"|format(cart['subtotal']) }}</span></div>
+      {% if cart['discount'] > 0 %}
+        <div class="summary-row" style="color:var(--primary);">
+          <span>Discount ({{ cart['coupon_code'] }})</span>
+          <span>−₹{{ "%.2f"|format(cart['discount']) }}</span>
+        </div>
+      {% endif %}
+      <div class="summary-row">
+        <span>Delivery Fee</span>
+        <span>{% if cart['delivery_fee'] == 0 %}FREE{% else %}₹{{ "%.2f"|format(cart['delivery_fee']) }}{% endif %}</span>
+      </div>
+      <div class="summary-row total"><span>Total</span><span>₹{{ "%.2f"|format(cart['total']) }}</span></div>
+
+      <div style="display:grid;gap:8px;margin-top:16px;">
+        <a class="btn btn-primary btn-block" href="{{ url_for('checkout') }}">Proceed to Checkout →</a>
+        <a class="btn btn-outline btn-block" href="{{ url_for('index') }}">Continue Shopping</a>
+      </div>
+    </aside>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <div class="emoji">🧺</div>
+    <h2>Your basket is empty</h2>
+    <p style="color:var(--muted);margin:8px 0 18px;">Add fresh vegetables, fruits, or leafy greens to get started.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Browse Produce</a>
+  </div>
+{% endif %}
+{% endblock %}

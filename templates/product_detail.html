@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ product['name'] }} — FreshBasket{% endblock %}
+{% block content %}
+<p style="margin-bottom:14px;font-size:0.9rem;color:var(--muted);">
+  <a href="{{ url_for('index') }}">Shop</a> /
+  <a href="{{ url_for('index', category=product['category']) }}">{{ product['category'] }}</a> /
+  <strong>{{ product['name'] }}</strong>
+</p>
+
+<section class="card detail-grid">
+  <div class="detail-visual">{{ product['emoji'] }}</div>
+  <div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <span class="badge badge-gray">{{ product['category'] }}</span>
+      {% if product['is_organic'] %}<span class="badge badge-green">Certified Organic</span>{% endif %}
+      {% if product['stock'] > 0 %}
+        <span class="badge badge-green">In Stock ({{ product['stock'] }})</span>
+      {% else %}
+        <span class="badge badge-red">Out of Stock</span>
+      {% endif %}
+    </div>
+
+    <h1 style="font-size:2rem;line-height:1.15;margin-bottom:6px;">{{ product['name'] }}</h1>
+    <div style="color:var(--muted);margin-bottom:14px;">
+      ★ {{ "%.1f"|format(product['rating']) }} ({{ reviews|length }} review{{ 's' if reviews|length != 1 else '' }}) · {{ product['unit'] }}
+    </div>
+
+    <div class="price-wrap" style="margin-bottom:14px;">
+      <span class="price" style="font-size:1.7rem;">₹{{ "%.0f"|format(product['price']) }}</span>
+      {% if product['original_price'] and product['original_price'] > product['price'] %}
+        <span class="price-old" style="font-size:1.05rem;">₹{{ "%.0f"|format(product['original_price']) }}</span>
+      {% endif %}
+    </div>
+
+    <p style="margin-bottom:14px;">{{ product['description'] }}</p>
+
+    <div class="info-chips">
+      <span class="info-chip">📍 Origin: {{ product['origin'] }}</span>
+      {% if product['nutrition'] %}
+        <span class="info-chip">🥗 {{ product['nutrition'] }}</span>
+      {% endif %}
+    </div>
+
+    {% if product['stock'] > 0 %}
+      <form action="{{ url_for('add_to_cart', product_id=product['id']) }}" method="post" style="display:flex;gap:12px;align-items:center;margin-top:20px;flex-wrap:wrap;">
+        <div style="width:100px;">
+          <input type="number" name="quantity" value="1" min="1" max="{{ product['stock'] }}" />
+        </div>
+        <button class="btn btn-primary" type="submit">Add to Basket</button>
+        <a class="btn btn-outline" href="{{ url_for('cart') }}">View Basket</a>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<div class="split-layout">
+  <section class="card">
+    <h2 class="section-title">Customer Reviews</h2>
+    {% if reviews %}
+      <div style="display:grid;gap:14px;">
+        {% for r in reviews %}
+          <div style="border-bottom:1px solid var(--border);padding-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:4px;">
+              <strong>{{ r['user_name'] }}</strong>
+              <span style="color:#d97706;">{{ "★" * r['rating'] }}{{ "☆" * (5 - r['rating']) }}</span>
+            </div>
+            <p style="font-size:0.92rem;color:var(--text);">{{ r['comment'] }}</p>
+            <small style="color:var(--muted);">{{ r['created_at'][:10] }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No reviews yet. Be the first to review this item!</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Write a Review</h2>
+    <form method="post">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" name="user_name" value="{{ user['name'] if user else '' }}" required placeholder="e.g. Suresh K." />
+      </div>
+      <div class="form-group">
+        <label>Rating</label>
+        <select name="rating">
+          <option value="5">5 - Excellent freshness</option>
+          <option value="4">4 - Very good</option>
+          <option value="3">3 - Good</option>
+          <option value="2">2 - Average</option>
+          <option value="1">1 - Needs improvement</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Comment</label>
+        <textarea name="comment" rows="3" required placeholder="Share freshness, taste, or packing feedback..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Post Review</button>
+    </form>
+  </section>
+</div>
+
+{% if related %}
+  <section style="margin-top:32px;">
+    <h2 class="section-title">You might also like</h2>
+    <div class="product-grid">
+      {% for p in related %}
+        <article class="product-card">
+          <a href="{{ url_for('product_detail', slug=p['slug']) }}" class="product-media" style="height:125px;font-size:3.3rem;">{{ p['emoji'] }}</a>
+          <div class="product-body">
+            <a class="product-title" href="{{ url_for('product_detail', slug=p['slug']) }}">{{ p['name'] }}</a>
+            <div class="product-unit">{{ p['unit'] }}</div>
+            <div class="product-footer">
+              <span class="price">₹{{ "%.0f"|format(p['price']) }}</span>
+              <form class="ajax-cart-form" action="{{ url_for('add_to_cart', product_id=p['id']) }}" method="post">
+                <button class="btn btn-primary btn-sm" type="submit">+ Add</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
